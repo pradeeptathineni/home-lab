@@ -15,7 +15,7 @@ services:
       - ${LAB_DATA_ROOT:-/srv/home-lab}/data/pihole:/etc/pihole
     networks:
       - dns_lab
-      - edge_network
+      - dns_egress
     security_opt:
       - no-new-privileges:true
     healthcheck:
@@ -51,6 +51,5 @@ networks:
   dns_lab:
     name: home-lab-dns
     internal: true
-  edge_network:
-    name: home-lab-edge
-    external: true
+  dns_egress:
+    name: home-lab-dns-egress

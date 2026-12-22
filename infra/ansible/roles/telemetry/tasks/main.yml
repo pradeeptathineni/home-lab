@@ -19,3 +19,73 @@
       SystemMaxUse=256M
       RuntimeMaxUse=64M
   notify: Restart journald
+
+- name: Create the lab audit program directory
+  ansible.builtin.file:
+    path: /usr/local/lib/home-lab
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the lab audit
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../../scripts/audit_guest.py"
+    dest: /usr/local/lib/home-lab/audit_guest.py
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the lab audit service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/home-lab-audit.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Check home lab health and security boundaries
+      After=docker.service
+
+      [Service]
+      Type=oneshot
+      User={{ lab_operator }}
+      Group={{ lab_operator }}
+      SupplementaryGroups=docker
+      ExecStart=/usr/bin/python3 /usr/local/lib/home-lab/audit_guest.py --write-report
+      NoNewPrivileges=true
+      PrivateTmp=true
+      ProtectHome=true
+      ProtectSystem=strict
+      ReadWritePaths={{ lab_root }}/logs {{ lab_root }}/metrics
+  register: telemetry_audit_service
+
+- name: Install the lab audit timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/home-lab-audit.timer
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Run the home lab audit every fifteen minutes while the node is awake
+
+      [Timer]
+      OnCalendar=*:0/15
+      Persistent=true
+      RandomizedDelaySec=60
+
+      [Install]
+      WantedBy=timers.target
+  register: telemetry_audit_timer
+
+- name: Reload systemd for new audit units
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: telemetry_audit_service.changed or telemetry_audit_timer.changed
+
+- name: Enable the periodic lab audit
+  ansible.builtin.systemd:
+    name: home-lab-audit.timer
+    enabled: true
+    state: started

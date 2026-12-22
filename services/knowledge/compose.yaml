@@ -85,5 +85,5 @@ networks:
     name: home-lab-paperless
     internal: true
   edge_knowledge:
-    name: home-lab-edge
-    external: true
+    name: home-lab-knowledge-edge
+    internal: true

@@ -14,19 +14,33 @@ restic remain directly usable when deeper inspection is needed.
 ./bin/labctl deploy ai
 ./bin/labctl deploy knowledge
 ./bin/labctl status
-./bin/labctl logs homarr
+./bin/labctl audit
+./bin/labctl logs caddy
 ./bin/labctl stop knowledge
 ```
 
 Set `LABCTL_TARGET=local` only for host-side Compose validation or a deliberate
 Docker Desktop test. The operating target defaults to Lima.
 
-## Services and credentials
+## Care and repair
 
-The first Homarr run requires creating its real administrator through the UI.
-Important dashboard links are intentionally small manual state until Homarr
-offers a stable supported declarative import for them. Its app data belongs in
-backup scope.
+`labctl audit` prints each pass, warning, and failure. The VM also runs the
+guest check every 15 minutes; `systemctl status home-lab-audit.timer` and
+`/srv/home-lab/logs/audit.json` show its last run. Grafana reads the matching
+Prometheus metrics. A stopped optional profile is normal, not a failure.
+
+If a running service is unhealthy, inspect `labctl logs SERVICE`, disk space,
+and its dependencies first. `labctl deploy PROFILE` can then bring that profile
+back. Docker's restart policy handles a process that exits, but a health check
+turning red alone does not restart it. The audit deliberately does not reboot a
+VM, restart an app, change a secret, or replace an image.
+
+Debian unattended-upgrades applies OS security patches while the VM runs.
+When the audit says a reboot is pending, schedule `labctl node down`, then
+`labctl node up`, and check `labctl status` and `labctl audit` afterward.
+The prepared GitHub configuration will propose container updates for review
+after it is published; `labctl deploy` does not pull a new image tag
+automatically.
 
 ## Local AI
 
@@ -52,7 +66,7 @@ before downloading and refuses to replace an unexpected file.
 Start the native server before the route. The route requires the primary Lima
 node and writes an owned SSH-process record under ignored `.runtime/`. The WebUI
 configuration command authenticates through Open WebUI's supported API using
-guest-resident secrets, preserves existing connections, and verifies model
+guest-resident secrets, keeps only the approved local connection, and verifies model
 listing plus a completion without printing credentials. Stop optional AI
 services after use; MLflow alone used about 2.2 GiB in the measured profile.
 
@@ -80,6 +94,8 @@ the experiment; it has no backup contract.
 Generated administrator credentials live only in the guest at
 `/srv/home-lab/secrets/runtime.env`. `labctl secrets init` adds newly required
 keys without replacing existing values and keeps the file mode at `0600`.
+
+See [recovery](recovery.md) for the cold backup and scratch restore procedure.
 
 Local URLs use the Caddy loopback entry point:
 

@@ -22,7 +22,6 @@ OPTIONAL = {
     "restic": "needed only for backup commands",
 }
 SECRET_NAMES = (
-    "HOMARR_SECRET_ENCRYPTION_KEY",
     "GRAFANA_ADMIN_PASSWORD",
     "PIHOLE_PASSWORD",
     "OPEN_WEBUI_ADMIN_PASSWORD",

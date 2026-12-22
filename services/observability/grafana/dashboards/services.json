@@ -14,11 +14,11 @@
     },
     {
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "fieldConfig": {"defaults": {"unit": "percentunit"}, "overrides": []},
+      "fieldConfig": {"defaults": {"min": 0, "max": 1}, "overrides": []},
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
       "id": 2,
-      "targets": [{"expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\"}[5m]))", "legendFormat": "{{name}}", "refId": "A"}],
-      "title": "container cpu",
+      "targets": [{"expr": "home_lab_container_healthy", "legendFormat": "{{service}}", "refId": "A"}],
+      "title": "running service health (1 = healthy)",
       "type": "timeseries"
     }
   ],

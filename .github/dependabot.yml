@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker-compose
+    directories:
+      - /services/core
+      - /services/observability
+      - /services/network
+      - /services/ai
+      - /services/knowledge
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

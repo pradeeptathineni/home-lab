@@ -29,6 +29,55 @@ RESTIC_REPOSITORY=/explicit/local-test RESTIC_PASSWORD_FILE=/private/file \
 Service-specific quiesce/export steps are required before databases become
 important. Copying a live database file is not accepted as a restore strategy.
 
+## Back up actual service data
+
+`labctl backup data` copies `/srv/home-lab/data` and the private runtime env
+into a restic snapshot. It refuses to run while **any** lab container is
+running. This is a deliberate cold backup: databases cannot change midway
+through the copy. It checks the repository after writing and records a receipt.
+It never initializes a mistyped target automatically.
+
+First arrange an independent SFTP target and verify SSH **as guest root** from
+inside the VM, because the backup command runs as root to read service-owned
+files. Pin and check the target's SSH host key before trusting the connection.
+Then create the following owner-only files in the VM. Store a recovery copy of
+the password somewhere other than this Mac.
+
+```console
+umask 077
+openssl rand -hex 32 > /srv/home-lab/secrets/restic-password
+cat > /srv/home-lab/secrets/backup.env <<'EOF'
+RESTIC_REPOSITORY=sftp:backup@example-host:/srv/restic/home-lab
+RESTIC_PASSWORD_FILE=/srv/home-lab/secrets/restic-password
+EOF
+chmod 600 /srv/home-lab/secrets/backup.env /srv/home-lab/secrets/restic-password
+```
+
+From the Mac, initialize the target once, stop every active lab profile, and
+check `status` before the backup. Restart only the profiles I actually want.
+
+```console
+./bin/labctl backup data-init
+./bin/labctl stop observability-full
+./bin/labctl stop core
+./bin/labctl status
+./bin/labctl backup data
+./bin/labctl backup data-restore-test
+./bin/labctl deploy core
+./bin/labctl deploy observability-full
+```
+
+If AI, knowledge, or network-lab is active, stop those too. `data-restore-test`
+restores the newest service-data snapshot into fresh scratch space, checks that
+the data tree and runtime env exist, then removes scratch only on success. It
+needs enough free disk for the restore. A failed test preserves scratch for
+inspection. Afterward, start each application and prove a real record can be
+read; the scratch test alone cannot prove application-level recovery.
+
+For a disposable same-VM mechanics test, use a local repository with
+`--allow-local-repository` on each `backup data-*` command. Its receipt is
+marked local and the audit still fails the off-host protection check.
+
 The disposable sandbox has no recovery promise. `labctl sandbox destroy --yes`
 deletes that VM intentionally; recreate it from `infra/lima/sandbox.yaml` and
 rerun verification. Evidence worth retaining belongs in reviewed, sanitized

@@ -1,57 +1,27 @@
-# home-lab
+# My home lab
 
-This project turns my personal MacBook into a small, private home lab. It runs a
-repeatable Linux environment for useful services and safe experiments while I
-learn what is worth moving to a future always-on server.
+I turn my MacBook into a small, private Linux lab. It is where I run useful
+tools, try an idea, break it, measure what happened, and learn how to recover.
+The lab sleeps when the laptop sleeps. That is fine for now.
 
-It favors measured results over assumptions: services are optional, important
-behavior is tested, and unfinished capabilities are described honestly.
+## Why I keep it
 
-## What it can do today
-
-| Area | Capability |
+| I want to… | So I built… |
 | --- | --- |
-| Home dashboard | Gives me one local place to see and control the lab's services. |
-| Monitoring | Tracks service health, computer and container usage, logs, and local AI measurements in dashboards. |
-| Local AI | Runs a small private chat model on the laptop without a cloud AI API. Two models were measured; Granite 4.0 1B is the current laptop-sized default. |
-| Local search experiments | Finds known facts in a small synthetic document set. Personal files are deliberately not ingested yet. |
-| Document tools | Runs a private document archive and a folder-sync service. Synthetic upload and search are proved; real device pairing remains a manual choice. |
-| DNS experiments | Runs Pi-hole as an isolated test service without changing the Mac, router, or household DNS. |
-| Backup practice | Creates, checks, restores, and verifies test backups. A genuinely separate backup destination is still needed. |
-| Disposable experiments | Creates a separate throwaway Linux machine, verifies its boundaries, simulates a service becoming slow or unavailable, proves recovery, and destroys the machine afterward. |
+| Find my way around | A tiny start page with links that work on day one. |
+| See trouble early | Grafana, logs, and a scheduled audit of health, exposure, updates, disk, and backups. |
+| Chat privately | A small measured model on the Mac, with a private route to Open WebUI. No cloud model is needed. |
+| Try personal tools | On-demand Paperless and Syncthing, with no personal folders connected by default. |
+| Learn safely | Isolated DNS tests and a throwaway Linux VM for fault experiments. |
+| Practice recovery | Restic fixture tests and a stopped-service backup and restore test for real lab data. |
 
-All services are private by default. Secrets, model files, personal data, and
-generated measurements stay outside Git. The AI server listens only on the
-laptop itself, and the project does not open router ports or use a cloud model.
+The start page has no login because it has no controls. I manage containers from
+the terminal. Every web route stays on Mac loopback; I do not change router or
+household DNS. Real secrets, documents, models, and measurements stay out of Git.
 
-## What it is not yet
+## Start it
 
-- It is not always available: the lab stops when the laptop sleeps or leaves.
-- It is not household-wide infrastructure: router DNS, network segmentation,
-  Home Assistant, sensors, and an independent secondary resolver remain future
-  work.
-- It is not a resilient backup system until an external destination is chosen
-  and tested.
-- It is not remotely accessible through Tailscale yet.
-- Its disposable experiment machine protects the main lab from ordinary tests,
-  but it is not a safe place for hostile code and can still reach deliberately
-  addressed services on the Mac.
-- Kubernetes is intentionally deferred; one portable machine does not need it.
-
-See [current state](docs/current-state.md) for the latest verified facts and the
-[roadmap](docs/roadmap.md) for the deliberately gated next steps.
-
-## How it fits together
-
-The MacBook is the only physical computer. A Debian Linux virtual machine runs
-the service stack. Local AI runs directly on the Mac for better performance and
-is connected privately to the web interface inside Linux. A second Linux
-virtual machine is created only for disposable experiments.
-
-The same service definitions and setup automation are intended to move to a
-future dedicated server without redesigning the lab.
-
-## Start the base lab
+On my Mac, with Python 3.12+ and [Lima](https://lima-vm.io/) installed:
 
 ```console
 python3 -m venv .venv
@@ -61,44 +31,37 @@ python3 -m venv .venv
 ./bin/labctl node converge
 ./bin/labctl secrets init
 ./bin/labctl deploy core
-./bin/labctl deploy observability-full
-./bin/labctl status
-./bin/labctl validate
 ```
 
-Copy `config/example.env` to a private file outside Git and set the required
-values before starting services that need credentials. `labctl doctor` reports
-what is missing without printing secret values.
+Open [my start page](http://dashboard.lab.localhost:8080). Then add only what I
+want today:
 
-The optional groups are:
+```console
+./bin/labctl deploy observability
+./bin/labctl status
+./bin/labctl audit
+```
 
-- `network-lab` for isolated Pi-hole testing;
-- `ai` for the private chat interface and experiment tracking;
-- `knowledge` for document archiving and folder synchronization.
+`audit` tells the truth: it fails while my only backup is local. A remote
+destination still needs a physical independence check. It also reports a
+pending VM reboot after security updates. The VM checks itself every 15
+minutes while awake; it does not silently restart an
+unhealthy app or replace a container image.
 
-Exact AI, sandbox, backup, and service procedures are in the
-[operations guide](docs/operations.md).
+Other optional profiles are `observability-full` (logs), `network-lab` (Pi-hole
+tests), `ai` (private chat and experiment tracking), and `knowledge` (documents
+and sync). The [operations guide](docs/operations.md) has the short commands for
+AI, backups, and the disposable VM.
 
-## Proof and safety
+## What still needs care
 
-This repository keeps the setup, tests, measurement methods, dashboards, and
-decisions needed to reproduce its claims. Generated measurements remain local
-until reviewed.
+This laptop is not always on. The local backup proof does not protect against
+losing the Mac. My optional apps need real data, a separate backup destination,
+and a restore test before I trust them with anything irreplaceable. Container
+updates are prepared as reviewable dependency proposals once this checkout is
+published; Debian security updates are automatic, with reboots left for a
+planned time.
 
-- [Benchmarks and measured results](docs/benchmarks.md)
-- [Architecture and privacy boundaries](docs/architecture.md)
-- [Security model](docs/security.md)
-- [Document and retrieval boundaries](docs/knowledge.md)
-- [Backup and recovery](docs/recovery.md)
-- [Service catalog](docs/service-catalog.md)
-
-## Repository map
-
-| Path | Purpose |
-| --- | --- |
-| `labctl/`, `bin/labctl` | simple commands for operating the lab |
-| `infra/` | Linux machines and repeatable host setup |
-| `services/` | optional service groups and dashboards |
-| `benchmarks/` | reproducible measurements, schemas, and test fixtures |
-| `docs/` | operating details, boundaries, recovery, and decisions |
-| `config/` | safe examples and the verified local-model registry |
+I keep the [current evidence](docs/current-state.md), [security boundaries](docs/security.md),
+[recovery steps](docs/recovery.md), and [next ideas](docs/roadmap.md) close to
+the code. The lab should earn each new service.

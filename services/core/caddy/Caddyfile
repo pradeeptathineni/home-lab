@@ -9,7 +9,11 @@
 
 	@dashboard host dashboard.lab.localhost
 	handle @dashboard {
-		reverse_proxy homarr:7575
+		root * /srv/site
+		header Content-Security-Policy "default-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy no-referrer
+		file_server
 	}
 
 	@grafana host grafana.lab.localhost

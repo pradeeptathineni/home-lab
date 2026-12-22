@@ -5,7 +5,7 @@ def test_runtime_env_is_created_once_with_private_permissions(tmp_path) -> None:
     destination = tmp_path / "runtime.env"
     assert create(destination)
     first = destination.read_text()
-    assert "HOMARR_SECRET_ENCRYPTION_KEY=" in first
+    assert "GRAFANA_ADMIN_PASSWORD=" in first
     assert destination.stat().st_mode & 0o777 == 0o600
     assert not create(destination)
     assert destination.read_text() == first

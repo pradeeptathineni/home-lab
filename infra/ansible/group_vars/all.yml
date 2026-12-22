@@ -22,9 +22,6 @@ lab_service_ownership:
   - path: grafana
     uid: "472"
     gid: "0"
-  - path: homarr
-    uid: "0"
-    gid: "0"
   - path: loki
     uid: "10001"
     gid: "10001"

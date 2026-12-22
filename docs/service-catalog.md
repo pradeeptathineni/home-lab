@@ -2,13 +2,11 @@
 
 | Service | Profile | Purpose | State path |
 | --- | --- | --- | --- |
-| Caddy | core | one private HTTP entry point | none |
-| Homarr | core | dashboard and bounded container controls | `data/homarr` |
-| socket proxy | core | restricted Docker API boundary | none |
+| Caddy and start page | core | private links and one HTTP entry point | none |
 | Prometheus | observability | metrics and rule evaluation | `data/prometheus` |
 | Grafana | observability | provisioned visualization | `data/grafana` |
 | node exporter | observability | Linux host metrics | none |
-| cAdvisor | observability | container metrics | none |
+| scheduled audit | VM | health, exposure, update, disk, and backup checks | `logs/audit.json`, `metrics/home_lab_audit.prom` |
 | blackbox exporter | observability | HTTP and DNS probes | none |
 | Loki | observability-full | bounded log storage | `data/loki` |
 | Alloy | observability-full | Docker log collection | none |
@@ -19,9 +17,9 @@
 | Syncthing | knowledge | approved-folder synchronization | `data/syncthing` |
 | Paperless-ngx | knowledge | OCR document archive | `data/paperless` |
 
-Image versions are pinned in Compose. Updates are reviewed changes; there is no
-runtime auto-updater. `renovate.json` defines a review-oriented dependency
-update policy, but no Renovate installation or schedule is assumed.
+Image versions are pinned in Compose. `.github/dependabot.yml` proposes image,
+Python, and GitHub Actions updates for review after it reaches the default
+branch. There is no runtime container auto-updater.
 
 The native llama.cpp process is not a Compose service. Its verified model cache
 and build live outside Git under `~/Library/Application Support/home-lab`; its

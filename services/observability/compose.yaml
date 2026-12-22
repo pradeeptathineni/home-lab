@@ -66,7 +66,6 @@ services:
       - --path.sysfs=/host/sys
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
       - --collector.textfile.directory=/textfile
-    pid: host
     volumes:
       - /:/host/root:ro,rslave
       - /proc:/host/proc:ro
@@ -78,28 +77,6 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-
-  cadvisor:
-    image: ghcr.io/google/cadvisor:v0.60.6
-    profiles: [observability, observability-full]
-    restart: unless-stopped
-    # cgroup and device metrics need host-level container visibility
-    privileged: true
-    devices:
-      - /dev/kmsg:/dev/kmsg
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:ro
-      - /sys:/sys:ro
-      - /var/lib/docker:/var/lib/docker:ro
-    networks:
-      - metrics
-    read_only: true
-    healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
-      interval: 15s
-      timeout: 5s
-      retries: 15
 
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.28.0
@@ -182,5 +159,5 @@ networks:
     name: home-lab-logs
     internal: true
   edge_obs:
-    name: home-lab-edge
-    external: true
+    name: home-lab-observability-edge
+    internal: true

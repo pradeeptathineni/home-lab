@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from labctl import ai, doctor, lima, sandbox
+from labctl import ai, audit, doctor, lima, sandbox
 from labctl.compose import (
     PROFILES,
     compose_command,
@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     subparsers.add_parser("doctor", help="check dependencies and configuration")
+    subparsers.add_parser("audit", help="check live health, patches, exposure, and backups")
 
     node = subparsers.add_parser("node", help="manage the Lima node")
     node_commands = node.add_subparsers(dest="node_command", required=True)
@@ -91,7 +92,18 @@ def build_parser() -> argparse.ArgumentParser:
     sandbox_experiment.add_argument("experiment", choices=("network-fault",))
 
     backup = subparsers.add_parser("backup", help="operate an explicit restic repository")
-    backup.add_argument("operation", choices=("create", "check", "restore-test"))
+    backup.add_argument(
+        "operation",
+        choices=(
+            "create",
+            "check",
+            "restore-test",
+            "data-init",
+            "data",
+            "data-check",
+            "data-restore-test",
+        ),
+    )
     backup.add_argument("--allow-local-repository", action="store_true")
 
     subparsers.add_parser("validate", help="run repository validation")
@@ -123,6 +135,7 @@ def _validate(repo: Path, runner: CommandRunner) -> int:
             "config",
             "--quiet",
         ],
+        [sys.executable, str(repo / "scripts" / "check_compose_policy.py")],
     ]
     for command in commands:
         result = runner.run(command, cwd=repo, check=False)
@@ -149,6 +162,8 @@ def _validate(repo: Path, runner: CommandRunner) -> int:
 def dispatch(args: argparse.Namespace, runner: CommandRunner, repo: Path) -> int:
     if args.command == "doctor":
         return doctor.run(repo)
+    if args.command == "audit":
+        return audit.run(repo)
     if args.command == "node":
         if args.node_command == "up":
             return lima.up(repo, runner)
@@ -233,6 +248,23 @@ def dispatch(args: argparse.Namespace, runner: CommandRunner, repo: Path) -> int
             return sandbox.destroy(runner, args.yes)
         return sandbox.network_fault_experiment(repo)
     if args.command == "backup":
+        if args.operation.startswith("data"):
+            command = [
+                "limactl",
+                "shell",
+                "--workdir",
+                str(repo),
+                "home-lab",
+                "--",
+                "sudo",
+                "-n",
+                "python3",
+                str(repo / "scripts" / "backup_data.py"),
+                args.operation,
+            ]
+            if args.allow_local_repository:
+                command.append("--allow-local-repository")
+            return runner.run(command, check=False).returncode
         if args.operation == "create":
             return _run_script(repo, runner, "scripts/backup.py")
         if args.operation == "check":

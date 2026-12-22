@@ -7,8 +7,10 @@ Linux service boundary. The repository is mounted read-only at its host path;
 mutable state lives at `/srv/home-lab`.
 
 Docker Compose groups services by operational purpose. No profile is started
-implicitly. Caddy is the only HTTP entry point. The DNS lab binds an explicit
-high host port and never changes host or router DNS.
+implicitly. Caddy is the only HTTP entry point and serves a static start page.
+Each optional HTTP group has its own edge network so those applications do not
+share one broad network. The DNS lab has a separate egress network and binds an
+explicit high host port; it never changes host or router DNS.
 
 Native macOS is an intentional exception for inference. Upstream llama.cpp owns
 the model process and binds only `127.0.0.1`. An SSH reverse forward presents a
@@ -22,11 +24,17 @@ guest-wide or LAN-visible inference port.
 | --- | --- |
 | macOS | management, Git, optional Tailscale, native llama.cpp inference |
 | Lima/Debian | reproducible Linux host semantics and Docker service runtime |
-| Compose core | private HTTP routing and administrative dashboard |
+| Compose core | private HTTP routing and a start page without controls |
 | optional profiles | metrics, logs, DNS tests, AI experiments, knowledge tools |
 | `/srv/home-lab` | mutable service data, backups, logs, and secrets |
 | Git repository | desired state, tests, schemas, and reviewed evidence only |
 | disposable Lima VM | no host mounts or primary state; bounded experiments |
+
+The VM runs a 15-minute audit timer. Its script reads Docker and system state,
+then writes a small JSON report and Prometheus textfile metrics. It cannot
+repair services. Docker restarts crashed containers; unhealthy containers need
+diagnosis before a human restarts them. Debian applies unattended security
+updates, and the audit reports when a reboot is still needed.
 
 The disposable `home-lab-sandbox` is separate from the primary node. Plain Lima
 mode disables filesystem sharing, guest agent features, and dynamic port

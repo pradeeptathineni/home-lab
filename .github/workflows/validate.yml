@@ -45,6 +45,9 @@ jobs:
           --profile network-lab --profile ai --profile knowledge
           config --quiet
 
+      - name: Check Compose exposure policy
+        run: python scripts/check_compose_policy.py
+
       - name: Check Ansible
         run: |
           cd infra/ansible

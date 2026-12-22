@@ -47,19 +47,8 @@ def main() -> None:
     token = authentication.get("token")
     if not isinstance(token, str) or authentication.get("role") != "admin":
         raise RuntimeError("Open WebUI admin authentication failed")
-    config = _request("/openai/config", token=token)
-    urls = list(config.get("OPENAI_API_BASE_URLS") or [])
-    keys = list(config.get("OPENAI_API_KEYS") or [])
-    configs = dict(config.get("OPENAI_API_CONFIGS") or {})
-    if LOCAL_BASE_URL in urls:
-        index = urls.index(LOCAL_BASE_URL)
-    else:
-        index = len(urls)
-        urls.append(LOCAL_BASE_URL)
-        keys.append("")
-    while len(keys) < len(urls):
-        keys.append("")
-    configs[str(index)] = {
+    # this lab deliberately keeps only the approved private inference route
+    config = {
         "enable": True,
         "auth_type": "none",
         "provider": "llama.cpp",
@@ -72,11 +61,14 @@ def main() -> None:
         token=token,
         payload={
             "ENABLE_OPENAI_API": True,
-            "OPENAI_API_BASE_URLS": urls,
-            "OPENAI_API_KEYS": keys,
-            "OPENAI_API_CONFIGS": configs,
+            "OPENAI_API_BASE_URLS": [LOCAL_BASE_URL],
+            "OPENAI_API_KEYS": [""],
+            "OPENAI_API_CONFIGS": {"0": config},
         },
     )
+    updated = _request("/openai/config", token=token)
+    if updated.get("OPENAI_API_BASE_URLS") != [LOCAL_BASE_URL]:
+        raise RuntimeError("Open WebUI still has an unapproved inference connection")
     exposed_model = f"local.{args.model}"
     models = _request("/openai/models", token=token).get("data")
     if not isinstance(models, list) or exposed_model not in {

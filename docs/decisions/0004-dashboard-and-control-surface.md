@@ -1,6 +1,6 @@
 # 0004 - Homarr as dashboard and control surface
 
-status: accepted
+status: superseded by 0007
 date: 2026-09-30
 
 ## Context
