@@ -39,7 +39,9 @@ laptop itself, and the project does not open router ports or use a cloud model.
 - Kubernetes is intentionally deferred; one portable machine does not need it.
 
 See [current state](docs/current-state.md) for the latest verified facts and the
-[roadmap](docs/roadmap.md) for the deliberately gated next steps.
+[roadmap](docs/roadmap.md) for the deliberately gated next steps. The
+[starting brief](docs/starting-brief.md) records the hardware and aims for the
+planned Raspberry Pi phase.
 
 ## How it fits together
 
